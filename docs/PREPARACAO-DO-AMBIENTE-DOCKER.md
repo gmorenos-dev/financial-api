@@ -2,7 +2,9 @@
 
 Este guia complementa o [Guia de Preparação do Ambiente — Java e Maven](PREPARACAO-DO-AMBIENTE.md) e apresenta como preparar o Docker para executar a Financial API pelas opções 2 e 3 do README.
 
-O objetivo é orientar pessoas que ainda não possuem experiência com Docker, desde a instalação até a inicialização, consulta e encerramento dos contêineres.
+O mesmo Docker Engine também pode ser utilizado para executar os testes automatizados da opção 1, que utilizam Testcontainers. Nesse caso, consulte a seção 8 do Guia de Preparação do Ambiente — Java e Maven.
+
+O objetivo é orientar pessoas que ainda não possuem experiência com Docker, desde a escolha do ambiente e a instalação até a inicialização, consulta e encerramento dos contêineres.
 
 ## 1. Entendendo as ferramentas e escolhendo o ambiente
 
@@ -11,7 +13,7 @@ Para executar a Financial API com Docker, precisamos de:
 | Ferramenta | Finalidade |
 |---|---|
 | Git | Obter os arquivos do projeto e as configurações do Docker |
-| Docker Desktop ou Docker Engine | Construir imagens e executar contêineres |
+| Docker Desktop ou Docker Engine | Executar o mecanismo de contêineres e construir imagens |
 | Docker Compose | Gerenciar os serviços da API e do PostgreSQL em conjunto |
 
 Não é necessário instalar Java, Maven ou PostgreSQL diretamente no computador. Na opção 2, a compilação Java ocorre dentro de uma etapa da construção da imagem Docker. Na opção 3, utilizamos uma imagem que já foi construída e publicada no GitHub Container Registry (GHCR).
@@ -25,9 +27,11 @@ Não é necessário instalar Java, Maven ou PostgreSQL diretamente no computador
 
 - **Windows:** recomendamos instalar o Docker Desktop e utilizar o mecanismo baseado em WSL 2.
 - **Ubuntu pelo WSL:** instale o Docker Desktop no Windows e habilite a integração com a distribuição Ubuntu. Assim, os comandos Docker também poderão ser executados no terminal do Ubuntu.
-- **Ubuntu instalado diretamente no computador:** instale o Docker Engine e o plugin Docker Compose dentro do próprio Ubuntu.
+- **Ubuntu instalado diretamente no computador ou em máquina virtual:** instale o Docker Engine e o plugin Docker Compose dentro do próprio Ubuntu.
 
-**Importante:** quando utilizar Docker Desktop com integração WSL, não instale outro Docker Engine dentro da mesma distribuição Ubuntu. Manter dois mecanismos Docker pode provocar conflitos. Consulte a documentação oficial sobre a integração com WSL: https://docs.docker.com/desktop/features/wsl/
+**Importante:** quando utilizar Docker Desktop com integração WSL, não instale outro Docker Engine dentro da mesma distribuição Ubuntu. A integração disponibiliza o mecanismo Docker Desktop no terminal do WSL. Manter instalações independentes pode provocar conflitos.
+
+Consulte a documentação oficial sobre a integração com WSL: https://docs.docker.com/desktop/features/wsl/
 
 ## 2. Instalação do Docker
 
@@ -39,28 +43,60 @@ O Docker Desktop fornece o mecanismo Docker, a interface gráfica e o Docker Com
 
 **Requisitos importantes**
 
-- Windows em versão ainda suportada pela Microsoft.
-- WSL 2 atualizado. A documentação do Docker informa como requisito mínimo a versão 2.1.5.
-- Virtualização de hardware habilitada no BIOS/UEFI.
+Para utilizar o Docker Desktop com o mecanismo baseado em WSL 2, verifique os seguintes requisitos:
+
+- Windows 11 de 64 bits, edição Enterprise, Pro ou Education, versão 25H2 (compilação 26200) ou posterior. Utilize uma versão que ainda esteja dentro do ciclo de suporte da Microsoft.
+- WSL 2 atualizado, versão mínima 2.1.5.
+- Serviço Windows Server (`LanmanServer`) habilitado e configurado para inicialização automática.
+- Processador de 64 bits com suporte a SLAT (*Second Level Address Translation*).
 - Pelo menos 8 GB de memória RAM.
+- Virtualização de hardware habilitada no BIOS/UEFI.
 
-A documentação oficial apresenta os requisitos completos e atualizados: https://docs.docker.com/desktop/setup/install/windows-install/
+A documentação do Docker lista os requisitos mínimos do Windows e esclarece que o Docker Desktop somente é suportado em versões do Windows que permaneçam dentro do ciclo de manutenção da Microsoft. Para novas instalações, este guia recomenda Windows 11 25H2 ou posterior.
 
-**Licenciamento:** o Docker Desktop é gratuito para uso pessoal, educacional, projetos open source não comerciais e pequenas empresas que atendam aos limites definidos pelo Docker. Para uso profissional em outras organizações, pode ser necessária uma assinatura paga. Consulte as condições atuais em: https://www.docker.com/pricing/
+Consulte os requisitos completos e atualizados na documentação oficial:
 
-**Etapa 1 — Atualizar o WSL**
+https://docs.docker.com/desktop/setup/install/windows-install/
 
-Abra o PowerShell e execute:
+Consulte também o ciclo de vida e as versões atualmente suportadas do Windows 11:
+
+https://learn.microsoft.com/pt-br/windows/release-health/windows11-release-information
+
+**Etapa 1 — Verificar e atualizar o WSL**
+
+Abra o PowerShell como administrador.
+
+Se o WSL ainda não estiver instalado, execute:
+
+```powershell
+wsl --install
+```
+
+Reinicie o Windows caso seja solicitado. Depois da instalação, ou caso o WSL já esteja instalado, atualize-o:
 
 ```powershell
 wsl --update
 ```
 
-Para consultar as informações da instalação, execute:
+Para consultar a versão instalada, execute:
 
 ```powershell
 wsl --version
 ```
+
+Confirme também que a distribuição Ubuntu utiliza WSL 2:
+
+```powershell
+wsl --list --verbose
+```
+
+Na coluna `VERSION`, a distribuição Ubuntu deverá apresentar o valor `2`. Se aparecer `1`, converta a distribuição para WSL 2 utilizando o nome exato exibido na lista. Por exemplo:
+
+```powershell
+wsl --set-version Ubuntu 2
+```
+
+Se a distribuição aparecer com outro nome, substitua `Ubuntu` pelo nome apresentado por `wsl --list --verbose`.
 
 **Etapa 2 — Baixar o Docker Desktop**
 
@@ -69,6 +105,10 @@ Acesse a página oficial:
 https://docs.docker.com/desktop/setup/install/windows-install/
 
 Baixe o instalador correspondente ao computador.
+
+**Licenciamento:** o Docker Desktop possui condições específicas para uso comercial em empresas. Consulte os termos e critérios atuais na página oficial de preços e licenciamento antes de utilizá-lo em uma organização:
+
+https://www.docker.com/pricing/
 
 **Etapa 3 — Instalar o Docker Desktop**
 
@@ -90,6 +130,8 @@ Habilite a integração para a distribuição Ubuntu utilizada e aplique as alte
 
 A integração permite utilizar o Docker Desktop instalado no Windows diretamente pelo terminal Ubuntu, sem instalar outro Docker Engine dentro do WSL.
 
+Se a integração não aparecer para a distribuição Ubuntu, confirme primeiro que ela está instalada e utiliza WSL 2. Depois, feche e abra novamente o Docker Desktop e a distribuição Ubuntu.
+
 ### 2.2. Ubuntu instalado diretamente no computador — Docker Engine
 
 Este procedimento é destinado ao Ubuntu instalado diretamente no computador, e não a uma distribuição WSL que já utiliza o Docker Desktop do Windows.
@@ -106,9 +148,13 @@ Se for a primeira instalação do Docker nesse Ubuntu, não é necessário reali
 
 **Atenção:** antes de remover qualquer instalação anterior, verifique se existem contêineres ou dados importantes que precisam ser preservados. A remoção dos pacotes não exclui automaticamente os volumes e os dados armazenados em `/var/lib/docker`.
 
-A instalação utiliza o repositório oficial mantido pelo Docker. Consulte a lista atualizada de versões e arquiteturas suportadas antes de começar:
+A instalação utiliza o repositório oficial mantido pelo Docker. O procedimento exige uma versão de 64 bits do Ubuntu e uma arquitetura suportada pelo repositório.
+
+Consulte a lista atualizada de versões do Ubuntu e arquiteturas compatíveis antes de começar:
 
 https://docs.docker.com/engine/install/ubuntu/
+
+**Importante:** os comandos abaixo configuram o repositório oficial do Docker e instalam os pacotes `docker-ce`. Não misture esse procedimento com a instalação alternativa pelo pacote `docker.io` dos repositórios do Ubuntu.
 
 **Etapa 1 — Atualizar os pacotes e instalar os componentes necessários**
 
@@ -159,57 +205,77 @@ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
 
 O pacote `docker-compose-plugin` instala o comando `docker compose`, necessário para executar as opções 2 e 3.
 
-**Etapa 7 — Verificar o serviço Docker**
+**Etapa 7 — Habilitar e iniciar o serviço Docker**
+
+Execute:
+
+```bash
+sudo systemctl enable --now docker
+```
+
+Esse comando habilita a inicialização automática do Docker e inicia o serviço imediatamente.
+
+Para verificar a situação do serviço, execute:
 
 ```bash
 sudo systemctl status docker
 ```
 
-O serviço deverá estar em execução. Caso esteja parado, inicie-o:
-
-```bash
-sudo systemctl start docker
-```
+O resultado esperado deve indicar `active (running)`. Pressione `q` para sair da tela de status.
 
 **Etapa 8 — Permitir executar comandos Docker sem `sudo`**
 
-Por padrão, o acesso ao mecanismo Docker no Linux é restrito ao usuário administrador. Para utilizar os comandos deste guia sem precisar acrescentar `sudo` a cada execução, adicione seu usuário ao grupo `docker`:
+Por padrão, o acesso ao mecanismo Docker no Linux é restrito ao usuário administrador. Para utilizar os comandos deste guia sem acrescentar `sudo` a cada execução, adicione seu usuário ao grupo `docker`:
 
 ```bash
 sudo groupadd --force docker
-sudo usermod -aG docker $USER
+sudo usermod -aG docker "$USER"
 newgrp docker
 ```
 
-O comando `newgrp docker` atualiza o grupo da sessão atual. Também é possível encerrar a sessão do Ubuntu e entrar novamente para aplicar a alteração.
+O comando `newgrp docker` inicia uma nova sessão de shell com o grupo `docker` ativo. Como alternativa, encerre a sessão do Ubuntu e entre novamente para aplicar a alteração.
 
-**Atenção:** pertencer ao grupo `docker` concede privilégios equivalentes aos de administrador (root) no computador. Faça isso somente em uma máquina na qual você confia e cujos usuários têm autorização para administrar o Docker. Consulte: https://docs.docker.com/engine/install/linux-postinstall/
+**Atenção:** pertencer ao grupo `docker` concede privilégios equivalentes aos de administrador (`root`) no computador. Adicione somente usuários confiáveis a esse grupo.
+
+Consulte as orientações oficiais de pós-instalação:
+
+https://docs.docker.com/engine/install/linux-postinstall/
 
 ### 2.3. Verificar a instalação do Docker
 
 Com o Docker Desktop aberto no Windows ou o Docker Engine em execução no Ubuntu, abra o terminal escolhido e execute:
 
-**Verificar a versão do Docker:**
+**Etapa 1 — Verificar o cliente e o mecanismo Docker**
+
+Execute:
 
 ```bash
-docker --version
+docker version
 ```
 
-**Verificar a versão do Docker Compose:**
+O resultado deverá apresentar as seções `Client` e `Server`. Isso confirma que o terminal consegue se comunicar com o mecanismo Docker.
+
+**Etapa 2 — Verificar o Docker Compose**
+
+Execute:
 
 ```bash
 docker compose version
 ```
 
-**Executar uma imagem de teste:**
+O resultado deverá apresentar a versão do plugin Docker Compose.
+
+**Etapa 3 — Executar uma imagem de teste**
+
+Execute:
 
 ```bash
-docker run hello-world
+docker run --rm hello-world
 ```
 
-Na primeira execução, o Docker baixará uma pequena imagem de teste, executará um contêiner e apresentará uma mensagem de confirmação. O processo termina automaticamente.
+Na primeira execução, o Docker baixará a imagem `hello-world`, executará um contêiner e apresentará uma mensagem de confirmação. O parâmetro `--rm` remove automaticamente o contêiner quando ele termina.
 
-**Resultado esperado:** Docker em execução, Docker Compose disponível e comando `docker run` funcionando.
+**Resultado esperado:** Docker em execução, Docker Compose disponível e execução de contêineres validada.
 
 ## 3. Obter o código-fonte e preparar as configurações
 
@@ -224,7 +290,7 @@ git clone https://github.com/gmorenos-dev/financial-api.git
 cd financial-api
 ```
 
-Se o Git ainda não estiver instalado, consulte a seção **1.2 — Instalação do Git** deste guia.
+Se o Git ainda não estiver instalado, consulte a seção **1.2 — Instalação do Git** do [Guia de Preparação do Ambiente — Java e Maven](PREPARACAO-DO-AMBIENTE.md).
 
 Caso já tenha clonado o repositório, entre na pasta existente do projeto. Os comandos seguintes devem ser executados na pasta que contém o arquivo `compose.yaml`.
 
@@ -278,9 +344,9 @@ Substitua `replace_with_a_strong_password` por uma senha forte escolhida por voc
 
 **Importante sobre a senha:** para que o mesmo arquivo funcione tanto com o Docker Compose quanto com o parâmetro `--env-file` do comando `docker run`, informe a senha no formato `DB_PASSWORD=valor`, sem aspas e sem espaços.
 
-Recomendamos utilizar letras maiúsculas e minúsculas, números e caracteres especiais como `!`, `@`, `_`, `-` e `%`.
+Utilize uma senha forte, preferencialmente longa e aleatória. Para evitar diferenças de interpretação entre o Docker Compose e o comando `docker run --env-file`, utilize letras maiúsculas e minúsculas, números e caracteres como `!`, `@`, `_`, `-` e `%`.
 
-Evite utilizar o caractere `$`, pois ele pode ser interpretado pelo Docker Compose como uma referência a outra variável. Não mantenha o texto de exemplo `replace_with_a_strong_password`.
+Evite o caractere `$`, pois o Docker Compose pode interpretá-lo como uma referência a outra variável. Não utilize aspas nem espaços e não mantenha o texto de exemplo `replace_with_a_strong_password`.
 
 O arquivo `.env` contém uma credencial local e não deve ser enviado ao GitHub nem compartilhado. O projeto já o inclui nas regras do `.gitignore`.
 
@@ -342,7 +408,6 @@ Abra o navegador e utilize:
 | Swagger UI | http://localhost:8080/swagger-ui/index.html |
 | OpenAPI JSON | http://localhost:8080/v3/api-docs |
 
-
 O PostgreSQL também fica acessível pelo computador local na porta definida pela variável `POSTGRES_PORT` do arquivo `.env`. Por padrão, essa porta é `5435`, permitindo conexões de ferramentas externas, como pgAdmin.
 
 Dentro da rede Docker, a API acessa o banco pelo nome do serviço `db` e pela porta interna `5432`. Essa porta interna permanece a mesma, independentemente da porta publicada no computador.
@@ -371,6 +436,8 @@ A versão documentada no README é:
 - **Imagem:** `ghcr.io/gmorenos-dev/financial-api:v1.0.1`
 
 A opção 3 ainda utiliza o Docker Compose para iniciar o PostgreSQL e criar a rede que será compartilhada com o contêiner da aplicação publicada.
+
+A publicação `v1.0.1` está disponível publicamente no GHCR. Por isso, o download dessa imagem não exige autenticação com `docker login`.
 
 ### 5.1. Iniciar somente o banco de dados
 
@@ -412,15 +479,21 @@ O Docker baixará a versão identificada pela tag `v1.0.1`. A tag permite seleci
 
 A imagem está disponibilizada publicamente no GitHub Container Registry (GHCR). Portanto, não é necessário possuir uma conta no GitHub nem executar `docker login` para baixá-la.
 
+Página do pacote:
+
+https://github.com/gmorenos-dev/financial-api/pkgs/container/financial-api
+
 **Compatibilidade de arquitetura**
 
-A versão `v1.0.1` atualmente publicada disponibiliza a imagem para a arquitetura `linux/amd64`.
+A tag `v1.0.1` publicada disponibiliza uma imagem executável para a arquitetura `linux/amd64`.
 
-Essa arquitetura é compatível com a maioria dos computadores com processadores Intel ou AMD. Caso utilize um computador com arquitetura ARM, como alguns equipamentos com processadores Apple Silicon, recomendamos utilizar a opção 2 (Docker Compose), que constrói a imagem localmente para a arquitetura do ambiente.
+Essa arquitetura é compatível com computadores com processadores Intel ou AMD. A publicação atual não inclui uma imagem executável `linux/arm64`. Caso utilize um computador com arquitetura ARM, como alguns equipamentos com processadores Apple Silicon, utilize a opção 2 (Docker Compose), que constrói a imagem localmente para a arquitetura do ambiente, desde que a imagem-base e as dependências estejam disponíveis para essa arquitetura.
 
 ### 5.3. Executar a aplicação publicada
 
-O contêiner da aplicação precisa participar da mesma rede Docker Compose do banco de dados. Quando o repositório é clonado para a pasta padrão `financial-api`, o nome dessa rede é `financial-api_default`.
+O contêiner da aplicação precisa participar da mesma rede Docker Compose do banco de dados. Por padrão, o Compose cria uma rede chamada `<nome-do-projeto>_default`. Quando o repositório é clonado para uma pasta chamada `financial-api`, sem outra configuração de nome de projeto, a rede é `financial-api_default`.
+
+Antes de executar o comando, confirme que o terminal está na pasta raiz do projeto, onde se encontram `compose.yaml` e `.env`.
 
 Execute o comando abaixo em uma única linha. Ele funciona tanto no PowerShell quanto no terminal Ubuntu:
 
@@ -453,7 +526,7 @@ Consulte os últimos registros da aplicação:
 docker logs --tail=50 financial-api-release
 ```
 
-Verifique se a aplicação iniciou sem erros de autenticação com o banco ou divergência de checksum do Flyway.
+Aguarde a mensagem `Started FinancialApiApplication` e verifique se não aparecem erros de autenticação com o banco ou divergência de checksum do Flyway.
 
 Depois, abra no navegador:
 
@@ -495,9 +568,11 @@ docker compose up --build -d app
 
 Se aparecer uma mensagem informando que não foi possível conectar ao mecanismo Docker, verifique:
 
-- No Windows, se o Docker Desktop foi aberto e terminou de iniciar.
-- No Ubuntu nativo, se o serviço está ativo. Para consultar, utilize `sudo systemctl status docker`; se necessário, inicie-o com `sudo systemctl start docker`.
-- No Ubuntu pelo WSL, se a integração da distribuição está habilitada nas configurações do Docker Desktop.
+- **Windows:** se o Docker Desktop foi aberto e terminou de iniciar.
+- **Ubuntu instalado diretamente ou em VM:** consulte o serviço com `sudo systemctl status docker`. Se estiver parado, execute `sudo systemctl enable --now docker`.
+- **Ubuntu pelo WSL:** confirme que o Docker Desktop está em execução no Windows e que a integração com a distribuição Ubuntu está habilitada em **Settings > Resources > WSL Integration**.
+
+Depois da verificação, execute `docker version`. O resultado deverá apresentar as seções `Client` e `Server`.
 
 ### 6.2. A porta 8080 já está em uso
 
@@ -570,13 +645,14 @@ Nos dois procedimentos, utilizamos o formato:
 `127.0.0.1:8081:8080`
 
 - `127.0.0.1`: permite acessar a aplicação somente pelo próprio computador.
-- `8081`: porta disponibilizada no computador, utilizada para acessar a API pelo navegador.
+- `8081`: porta do computador (host), utilizada para acessar a API pelo navegador.
 - `8080`: porta interna do contêiner, utilizada pela aplicação Spring Boot.
+
+No formato de publicação de portas do Docker, a ordem é `IP_DO_HOST:PORTA_DO_HOST:PORTA_DO_CONTÊINER`.
 
 **Importante:** alteramos somente a porta de acesso no computador. A porta interna da aplicação permanece `8080`, e a comunicação com o PostgreSQL continua utilizando `db:5432`.
 
 O mapeamento também exige que a porta `8081` esteja livre no computador.
-
 
 ### 6.3. A porta 5435 já está em uso
 
@@ -604,9 +680,7 @@ docker compose ps
 
 Os dados armazenados no volume `postgres_data` serão preservados durante essa recriação.
 
-
 **Importante:** essa alteração modifica somente a porta de acesso pelo computador. A API continua acessando o banco pela rede interna do Docker, utilizando `db:5432`.
-
 
 A porta interna do PostgreSQL continua sendo `5432`. Não altere o endereço interno `jdbc:postgresql://db:5432/financial_api` utilizado pela aplicação nos contêineres.
 
@@ -634,6 +708,27 @@ Nesse caso, verifique se a variável `DB_PASSWORD` do arquivo `.env` corresponde
 
 Não remova o volume `postgres_data` para tentar resolver esse problema sem antes compreender que essa operação pode apagar os dados armazenados.
 
+### 6.5. O nome do contêiner já está em uso
+
+Ao executar a opção 3, pode aparecer uma mensagem informando que o nome `financial-api-release` já está sendo utilizado.
+
+Isso ocorre quando já existe um contêiner criado em uma tentativa anterior.
+
+Para verificar os contêineres existentes, execute:
+
+```bash
+docker ps -a
+```
+
+Se o contêiner `financial-api-release` existir e você desejar substituí-lo, remova somente esse contêiner:
+
+```bash
+docker rm -f financial-api-release
+```
+
+Depois, execute novamente o comando da seção 5.3.
+
+Esse procedimento não remove a imagem publicada nem o volume `postgres_data` do PostgreSQL.
 
 ## Referências oficiais
 
@@ -641,12 +736,21 @@ Não remova o volume `postgres_data` para tentar resolver esse problema sem ante
 
 - [Instalação do Docker Desktop no Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
 - [Docker Desktop com WSL 2](https://docs.docker.com/desktop/features/wsl/)
+- [Boas práticas para usar WSL 2 com Docker Desktop](https://docs.docker.com/desktop/features/wsl/best-practices/)
+- [Instalação do WSL — Microsoft](https://learn.microsoft.com/pt-br/windows/wsl/install)
+- [Versões e ciclo de vida do Windows 11 — Microsoft](https://learn.microsoft.com/pt-br/windows/release-health/windows11-release-information)
 
 ### Docker Engine e Docker Compose no Ubuntu
 
 - [Instalação do Docker Engine no Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
 - [Etapas pós-instalação do Docker Engine](https://docs.docker.com/engine/install/linux-postinstall/)
 - [Instalação do plugin Docker Compose no Linux](https://docs.docker.com/compose/install/linux/)
+
+### Docker Compose
+
+- [Variáveis de ambiente e interpolação no Docker Compose](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
+- [Rede e descoberta de serviços no Docker Compose](https://docs.docker.com/compose/how-tos/networking/)
+- [Referência do comando `docker compose up`](https://docs.docker.com/reference/cli/docker/compose/up/)
 
 ### Comandos Docker
 
@@ -655,4 +759,5 @@ Não remova o volume `postgres_data` para tentar resolver esse problema sem ante
 
 ### GitHub Container Registry
 
-- [Documentação do GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
+- [Pacote Financial API no GitHub Container Registry](https://github.com/gmorenos-dev/financial-api/pkgs/container/financial-api)
+- [Documentação do GitHub Container Registry](https://docs.github.com/pt/packages/working-with-a-github-packages-registry/working-with-the-container-registry)

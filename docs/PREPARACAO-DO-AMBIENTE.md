@@ -1284,23 +1284,28 @@ O Testcontainers utiliza contêineres Docker. Por isso, para executar a suíte d
 
 **Importante:** o PostgreSQL instalado na seção 4 é utilizado quando executamos a aplicação normalmente. Durante os testes automatizados, o Testcontainers inicia um contêiner próprio com PostgreSQL 17. Portanto, o servidor PostgreSQL local não substitui o Docker exigido pelos testes.
 
-### 8.1. Instalar o Docker
+### 8.1. Instalar ou verificar o Docker
 
-Abra o terminal do Ubuntu e execute:
+Para executar os testes automatizados, é necessário possuir um mecanismo Docker instalado e em execução.
 
-**Etapa 1 — Atualizar a lista de pacotes**
+O procedimento de instalação depende do ambiente utilizado:
 
-```bash
-sudo apt update
-```
+- **Ubuntu instalado diretamente no computador ou em máquina virtual:** siga a seção 2.2 — Ubuntu instalado diretamente no computador — Docker Engine, do [Guia de Preparação do Ambiente — Docker](PREPARACAO-DO-AMBIENTE-DOCKER.md).
+- **Ubuntu pelo WSL:** siga as instruções da seção 2.1 — Windows — Docker Desktop, do mesmo guia, habilitando a integração com a distribuição Ubuntu.
 
-**Etapa 2 — Instalar o Docker**
+**Importante:** não instale outro Docker Engine dentro do Ubuntu pelo WSL quando ele já estiver utilizando a integração com Docker Desktop.
 
-```bash
-sudo apt install -y docker.io
-```
+Caso o Docker já esteja instalado e funcionando, não é necessário repetir a instalação.
 
-O pacote `docker.io` disponibilizado pelos repositórios do Ubuntu instala o mecanismo Docker e os componentes necessários para executar contêineres.
+O mesmo Docker Engine poderá ser utilizado para executar os testes automatizados e, posteriormente, as opções 2 e 3 do README. O Docker Compose será necessário somente para essas duas opções.
+
+**Atenção — diferença entre os ambientes:**
+
+As seções 8.2 e 8.3 aplicam-se somente ao Ubuntu instalado diretamente no computador ou em máquina virtual, utilizando Docker Engine instalado dentro do próprio Ubuntu.
+
+Quem utiliza Ubuntu pelo WSL com Docker Desktop deve ignorar essas duas etapas. Nesse cenário, basta iniciar o Docker Desktop no Windows e verificar se a integração com a distribuição Ubuntu está habilitada.
+
+Nos dois ambientes, continue pela seção 8.4 para verificar o funcionamento do Docker.
 
 ### 8.2. Iniciar o serviço Docker
 
@@ -1341,7 +1346,7 @@ Para aplicar a nova associação ao grupo na sessão atual, execute:
 newgrp docker
 ```
 
-Esse comando inicia uma nova sessão de shell com o grupo `docker ativo`. Como alternativa, encerre a sessão do Ubuntu e entre novamente.
+Esse comando inicia uma nova sessão de shell com o grupo `docker` ativo.. Como alternativa, encerre a sessão do Ubuntu e entre novamente.
 
 **Atenção:** os membros do grupo `docker` recebem privilégios elevados no sistema, equivalentes na prática a acesso administrativo. Adicione somente usuários confiáveis a esse grupo.
 
@@ -1403,7 +1408,11 @@ Na validação do ambiente Linux, uma execução da suíte apresentou 59 testes,
 
 ### 8.6. Diagnóstico rápido
 
-Caso os testes não consigam iniciar o contêiner PostgreSQL, verifique primeiro se o Docker está ativo:
+Caso os testes não consigam iniciar o contêiner PostgreSQL, verifique as condições abaixo conforme o ambiente utilizado.
+
+**Ubuntu instalado diretamente no computador ou em máquina virtual**
+
+Verifique se o serviço Docker está ativo:
 
 ```bash
 sudo systemctl status docker
@@ -1415,7 +1424,7 @@ Se o serviço estiver parado, inicie-o:
 sudo systemctl start docker
 ```
 
-Em seguida, confirme se o usuário atual consegue executar comandos Docker:
+Em seguida, confirme se o usuário consegue executar comandos Docker:
 
 ```bash
 docker version
@@ -1429,13 +1438,36 @@ groups
 
 Se `docker` não aparecer na lista, repita a inclusão do usuário na seção 8.3 e abra uma nova sessão do Ubuntu.
 
-Depois dessas verificações, execute novamente:
+**Ubuntu pelo WSL com Docker Desktop**
+
+Não utilize `systemctl` para iniciar um serviço Docker dentro da distribuição Ubuntu.
+
+Verifique se:
+
+- O Docker Desktop está em execução no Windows.
+- A integração com a distribuição Ubuntu está habilitada nas configurações do Docker Desktop.
+- O terminal Ubuntu consegue acessar o mecanismo Docker.
+
+No terminal Ubuntu, execute:
 
 ```bash
+docker version
+```
+
+O resultado deverá apresentar as informações de `Client` e `Server`.
+
+Caso o servidor não esteja disponível, confira as configurações de integração WSL seguindo a seção 2.1 do Guia de Preparação do Ambiente — Docker.
+
+**Executar novamente os testes**
+
+Depois de corrigir eventuais problemas, acesse a pasta do projeto e execute:
+
+```bash
+cd ~/financial-api
 ./mvnw test
 ```
 
----
+**Resultado esperado:** Docker acessível pelo Ubuntu e testes automatizados concluídos com `BUILD SUCCESS`.
 
 ## 9. Solução de Problemas — Windows
 Esta seção reúne problemas que podem ocorrer durante a preparação do ambiente Windows e apresenta alternativas para solucioná-los.

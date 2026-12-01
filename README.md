@@ -41,8 +41,11 @@ Os requisitos dependem da forma escolhida para executar a aplicação.
 | Git | Sim | Sim | Sim |
 | Java 25 | Sim | Não | Não |
 | PostgreSQL | Sim | Não | Não |
-| Docker com Docker Compose | Não | Sim | Sim |
+| Docker Engine (ou Docker Desktop) | Sim (para testes) | Sim | Sim |
+| Docker Compose | Não | Sim | Sim |
 | Compilação do código-fonte | Sim | Sim | Não |
+
+**Observação sobre os testes automatizados:** na Opção 1, o Docker Engine (ou Docker Desktop) precisa estar instalado e em execução para executar `./mvnw test`, pois a suíte utiliza Testcontainers para iniciar um PostgreSQL 17 temporário. O Docker Compose não é necessário para essa finalidade.
 
 O projeto inclui o Maven Wrapper (`mvnw`), portanto não é necessário instalar o Maven separadamente.
 
