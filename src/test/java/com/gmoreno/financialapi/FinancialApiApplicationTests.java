@@ -183,9 +183,18 @@ class FinancialApiApplicationTests {
 
     @Test
     void shouldFindAllTransactions() {
+        transactionRepository.save(
+                new Transaction(
+                        "Teste FindAll",
+                        new BigDecimal("100.00"),
+                        TransactionType.RECEITA,
+                        LocalDate.now()
+                )
+        );
+
         List<Transaction> transactions = transactionRepository.findAll();
 
-    assertFalse(transactions.isEmpty());
+        assertFalse(transactions.isEmpty());
     }
 
     @Test

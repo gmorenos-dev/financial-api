@@ -1276,13 +1276,173 @@ No Ubuntu/Linux, não é necessário remover a variável, pois ela foi definida 
 
 **Resultado esperado:** aplicação iniciada na porta alternativa `8081`, sem interferir no processo que já utiliza a porta `8080`.
 
-## 8. Solução de Problemas — Windows
+## 8. Preparação do ambiente de testes automatizados no Ubuntu/Linux
 
+Além de executar a Financial API diretamente com Java e PostgreSQL, o projeto possui testes automatizados que utilizam o **Testcontainers** para iniciar um banco PostgreSQL temporário durante a execução dos testes.
+
+O Testcontainers utiliza contêineres Docker. Por isso, para executar a suíte de testes no Ubuntu/Linux, é necessário instalar e iniciar o Docker.
+
+**Importante:** o PostgreSQL instalado na seção 4 é utilizado quando executamos a aplicação normalmente. Durante os testes automatizados, o Testcontainers inicia um contêiner próprio com PostgreSQL 17. Portanto, o servidor PostgreSQL local não substitui o Docker exigido pelos testes.
+
+### 8.1. Instalar o Docker
+
+Abra o terminal do Ubuntu e execute:
+
+**Etapa 1 — Atualizar a lista de pacotes**
+
+```bash
+sudo apt update
+```
+
+**Etapa 2 — Instalar o Docker**
+
+```bash
+sudo apt install -y docker.io
+```
+
+O pacote `docker.io` disponibilizado pelos repositórios do Ubuntu instala o mecanismo Docker e os componentes necessários para executar contêineres.
+
+### 8.2. Iniciar o serviço Docker
+
+Após a instalação, execute:
+
+```bash
+sudo systemctl enable --now docker
+```
+
+Esse comando inicia o serviço Docker imediatamente e configura sua inicialização automática quando o Ubuntu for iniciado.
+
+Para verificar a situação do serviço, execute:
+
+```bash
+sudo systemctl status docker
+```
+
+O resultado esperado deve indicar que o serviço está `active (running)`. Pressione `q` para sair da tela de status.
+
+### 8.3. Permitir que o usuário execute Docker sem `sudo`
+
+Por padrão, os comandos Docker podem exigir privilégios administrativos. Para permitir que o usuário atual execute esses comandos sem utilizar `sudo`, adicione-o ao grupo `docker`:
+
+```bash
+sudo usermod -aG docker $USER
+```
+
+**O que esse comando faz?**
+
+- `usermod`: altera as configurações de uma conta de usuário.
+- `-aG`: adiciona o usuário a um grupo, preservando os demais grupos dos quais ele já participa.
+- `$USER`: representa o nome do usuário conectado.
+- `docker`: é o grupo que concede acesso ao socket do Docker.
+
+Para aplicar a nova associação ao grupo na sessão atual, execute:
+
+```bash
+newgrp docker
+```
+
+Esse comando inicia uma nova sessão de shell com o grupo `docker ativo`. Como alternativa, encerre a sessão do Ubuntu e entre novamente.
+
+**Atenção:** os membros do grupo `docker` recebem privilégios elevados no sistema, equivalentes na prática a acesso administrativo. Adicione somente usuários confiáveis a esse grupo.
+
+### 8.4. Verificar a instalação do Docker
+
+**Etapa 1 — Conferir cliente e servidor**
+
+Execute:
+
+```bash
+docker version
+```
+
+O resultado deverá apresentar informações das seções `Client` e `Server`, indicando que o comando Docker consegue se comunicar com o serviço.
+
+**Etapa 2 — Executar o contêiner de validação**
+
+Execute:
+
+```bash
+docker run --rm hello-world
+```
+
+Na primeira execução, o Docker poderá baixar a imagem `hello-world`. Ao final, deverá apresentar uma mensagem informando que a instalação está funcionando corretamente.
+
+O parâmetro `--rm` determina que o contêiner seja removido automaticamente depois que terminar sua execução.
+
+**Resultado esperado:** Docker instalado, serviço ativo e execução de contêineres validada sem necessidade de utilizar `sudo`.
+
+### 8.5. Executar os testes automatizados da Financial API
+
+Com o Docker em funcionamento, acesse a pasta do projeto:
+
+```bash
+cd ~/financial-api
+```
+
+Execute a suíte de testes utilizando o Maven Wrapper:
+
+```bash
+./mvnw test
+```
+
+O Maven Wrapper utiliza a versão do Maven definida pelo projeto, sem exigir uma instalação independente do Maven.
+
+Durante a execução:
+
+1. O Maven compila o código da aplicação e dos testes.
+2. O Spring Boot inicia o contexto necessário para os testes.
+3. O Testcontainers solicita ao Docker a criação de um contêiner PostgreSQL 17.
+4. O projeto utiliza esse banco temporário para executar os testes de integração.
+5. Ao final, os contêineres de teste são encerrados e removidos pelo Testcontainers.
+
+**Importante:** os testes que utilizam Testcontainers precisam que o serviço Docker esteja ativo. Se o Docker não estiver disponível, a inicialização dos testes poderá falhar antes mesmo da execução das verificações da aplicação.
+
+**Resultado esperado:** execução concluída com `BUILD SUCCESS`, sem falhas ou erros.
+
+Na validação do ambiente Linux, uma execução da suíte apresentou 59 testes, com 0 falhas e 0 erros. Após alterações nos testes, execute novamente `./mvnw test` para confirmar o resultado atualizado da suíte.
+
+### 8.6. Diagnóstico rápido
+
+Caso os testes não consigam iniciar o contêiner PostgreSQL, verifique primeiro se o Docker está ativo:
+
+```bash
+sudo systemctl status docker
+```
+
+Se o serviço estiver parado, inicie-o:
+
+```bash
+sudo systemctl start docker
+```
+
+Em seguida, confirme se o usuário atual consegue executar comandos Docker:
+
+```bash
+docker version
+```
+
+Se o comando funcionar somente com `sudo`, confira se o usuário está no grupo `docker`:
+
+```bash
+groups
+```
+
+Se `docker` não aparecer na lista, repita a inclusão do usuário na seção 8.3 e abra uma nova sessão do Ubuntu.
+
+Depois dessas verificações, execute novamente:
+
+```bash
+./mvnw test
+```
+
+---
+
+## 9. Solução de Problemas — Windows
 Esta seção reúne problemas que podem ocorrer durante a preparação do ambiente Windows e apresenta alternativas para solucioná-los.
 
 Algumas situações foram identificadas durante a validação do guia utilizando o Windows Sandbox. Como esse ambiente possui limitações próprias, nem todos os procedimentos apresentados se aplicam a uma instalação convencional do Windows.
 
-### 8.1. Comando `winget` não reconhecido
+### 9.1. Comando `winget` não reconhecido
 
 Ao executar:
 
@@ -1316,7 +1476,7 @@ git --version
 
 Referência: seção 1.2 — Instalação do Git.
 
-### 8.2. Comando `psql` não reconhecido
+### 9.2. Comando `psql` não reconhecido
 
 Após instalar o PostgreSQL, ao executar:
 
@@ -1380,7 +1540,7 @@ Importante: executar `psql --version` verifica a versão do cliente de conexão.
 
 Referência: seção 4.4 — Verificar a instalação do PostgreSQL.
 
-### 8.3. Erro ao executar o instalador do Microsoft Visual C++ Runtime
+### 9.3. Erro ao executar o instalador do Microsoft Visual C++ Runtime
 
 Durante a instalação do PostgreSQL no Windows, pode aparecer a seguinte mensagem:
 
@@ -1438,7 +1598,7 @@ Referências:
 - https://www.postgresql.org/wiki/Running_%26_Installing_PostgreSQL_on_Native_Windows
 - https://www.enterprisedb.com/docs/supported-open-source/postgresql/installing/command_line_parameters/
 
-### 8.4. Falha ao instalar o WSL2 dentro do Windows Sandbox
+### 9.4. Falha ao instalar o WSL2 dentro do Windows Sandbox
 
 Durante a tentativa de executar:
 
@@ -1472,7 +1632,7 @@ Referências:
 - https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-faq
 - https://learn.microsoft.com/pt-br/windows/wsl/faq
 
-### 8.5. Particularidades do Windows Sandbox
+### 9.5. Particularidades do Windows Sandbox
 
 O Windows Sandbox é um ambiente temporário e isolado, destinado à realização de testes.
 
@@ -1526,6 +1686,17 @@ As instruções deste guia utilizam como referência a documentação oficial da
 - [Documentação oficial do Spring Boot](https://docs.spring.io/spring-boot/)
 - [Spring Boot 4.1.1 — Documentação de referência](https://docs.spring.io/spring-boot/4.1.1/reference/html/)
 
+### Docker
+
+- [Documentação oficial do Docker Engine](https://docs.docker.com/engine/)
+- [Documentação oficial do Docker no Ubuntu](https://docs.docker.com/engine/install/ubuntu/)
+
+### Testcontainers
+
+- [Documentação oficial do Testcontainers para Java](https://java.testcontainers.org/)
+
 ### Flyway
 
 - [Documentação oficial do Flyway](https://documentation.red-gate.com/fd)
+
+````
